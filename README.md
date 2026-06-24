@@ -6,69 +6,86 @@ clear reminders before things are due. DueSoon isn't a calendar — it's a
 
 > *"What do I need to finish, and when is it due?"*
 
-This repository contains the **MVP (V1)** described in the product PRD.
+This repository contains the **MVP (V1)** described in the product PRD, built
+with **Expo (React Native)**.
 
 ## Features
 
 - **Add assignments fast** — title, class, due date/time, reminder, and optional notes.
 - **Deadline-first home screen** — assignments grouped by urgency:
   **Overdue · Today · Tomorrow · This Week · Later**, sorted by due time.
-- **Local reminders** — iOS local notifications with flexible timing:
+- **Local reminders** — `expo-notifications` local notifications with flexible timing:
   at due time, 1 hour before, the morning of, 1 day before, or a custom time.
+  Reminders reschedule on edit and cancel on complete/delete.
 - **Mark as done / undo** — completed work moves to a Completed history with its
   completion date, and can be restored.
 - **Class management** — create color-coded classes to organize and scan tasks.
 - **Filter by class** — focus the home list on a single subject.
-- **Edit & delete** — change any field (reminders reschedule automatically) or
-  delete with confirmation (reminders are cancelled).
+- **Edit & delete** — change any field or delete with confirmation.
 - **Permission-aware** — shows an in-app warning when notifications are disabled.
 
 ## Tech Stack
 
-- **UI:** SwiftUI
-- **Storage:** SwiftData (`Assignment`, `SchoolClass` models)
-- **Notifications:** `UserNotifications` (local only — no server, no account)
-- **Min iOS:** 17.0
+- **Framework:** [Expo](https://expo.dev) SDK 56 (React Native 0.85, React 19)
+- **Navigation:** Expo Router (file-based, typed routes)
+- **Storage:** AsyncStorage (local-only — no server, no account)
+- **Notifications:** `expo-notifications` (local)
+- **Language:** TypeScript (strict)
 
 ## Project Structure
 
 ```
-DueSoon/
-├── DueSoonApp.swift            App entry, SwiftData container, notification setup
-├── Models/
-│   ├── Assignment.swift        The deadline item model
-│   └── SchoolClass.swift       Class model + color palette / hex helpers
-├── Logic/
-│   ├── Urgency.swift           Urgency sections + grouping/sorting
-│   ├── ReminderOption.swift    Reminder timing options + fire-date math
-│   ├── NotificationManager.swift  Schedule / cancel local notifications
-│   └── PreviewData.swift       In-memory sample data for SwiftUI previews
-└── Views/
-    ├── RootView.swift          Tab container
-    ├── HomeView.swift          Urgency-grouped list, class filter, add button
-    ├── TaskCardView.swift      Assignment row + completion checkbox
-    ├── AddEditTaskView.swift   Create / edit / delete an assignment
-    ├── ClassesView.swift       Manage classes (add / edit / delete)
-    └── CompletedView.swift     Completed history with undo
-```
+app/                       File-based routes (Expo Router)
+├── _layout.tsx            Root stack + providers (DataProvider, SafeArea, gestures)
+├── (tabs)/
+│   ├── _layout.tsx        Tab bar: Due Soon · Completed · Classes
+│   ├── index.tsx          Home — urgency-grouped list, class filter, add
+│   ├── completed.tsx      Completed history with undo / delete
+│   └── classes.tsx        Class list
+├── assignment/
+│   ├── new.tsx            Add assignment (modal)
+│   └── [id].tsx           Edit assignment
+└── class/
+    ├── new.tsx            Add class (modal)
+    └── [id].tsx           Edit class
 
-The Xcode project uses file-system-synchronized groups, so new files added to
-the `DueSoon/` folder are picked up automatically.
+src/
+├── types.ts               Assignment & SchoolClass models
+├── theme.ts               Colors + class color palette
+├── store/
+│   ├── DataContext.tsx    App state, persistence, notification syncing
+│   └── storage.ts         AsyncStorage load/save
+├── logic/
+│   ├── urgency.ts         Urgency buckets + grouping/sorting
+│   ├── reminders.ts       Reminder options + fire-date math
+│   ├── notifications.ts   Schedule / cancel local notifications
+│   └── datetime.ts        Date formatting helpers
+└── components/            TaskCard, ClassChip, forms, headers, etc.
+```
 
 ## Running
 
-1. Open `DueSoon.xcodeproj` in Xcode 16 or later.
-2. Select the **DueSoon** scheme and an iOS 17+ simulator or device.
-3. Build & run (⌘R). Allow notifications when prompted to receive reminders.
+```bash
+npm install
+npm run ios       # open in iOS Simulator (needs macOS + Xcode)
+# or
+npm start         # then scan the QR code with Expo Go on a device
+```
+
+Allow notifications when prompted to receive deadline reminders.
+`npm run typecheck` runs `tsc --noEmit`.
+
+> Notifications: local notifications work in a development build or a real
+> device. In the iOS Simulator they schedule but may not always present;
+> Expo Go is fine for everything else.
 
 ## Data Model
 
-**Assignment:** `id`, `title`, `schoolClass`, `dueDate`, `reminderOption` (+
-optional custom date), `notes`, `isCompleted`, `createdAt`, `updatedAt`,
-`completedAt`.
+**Assignment:** `id`, `title`, `classId`, `dueDate`, `reminderOption` (+ optional
+`customReminderDate`), `notes`, `isCompleted`, `createdAt`, `updatedAt`,
+`completedAt`, `notificationId`.
 
-**SchoolClass:** `id`, `name`, `colorHex`, `createdAt`, `updatedAt`,
-`assignments`.
+**SchoolClass:** `id`, `name`, `colorHex`, `createdAt`, `updatedAt`.
 
 ## Roadmap
 
